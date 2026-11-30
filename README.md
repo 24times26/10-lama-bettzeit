@@ -6,10 +6,10 @@
 
 ## MVP / PoC
 
-- [ ] Karten: Emoji, Text, Minuten; Eltern-Editor
-- [ ] Kind-Modus: eine grosse Karte, Timer-Ring, «Fertig»-Knopf
-- [ ] Abschluss: Lama-Animation + Stern
-- [ ] Sterne-Sammlung
+- [x] Karten: Emoji, Text, Minuten; Eltern-Editor
+- [x] Kind-Modus: eine grosse Karte, Timer-Ring, «Fertig»-Knopf
+- [x] Abschluss: Lama-Animation + Stern
+- [x] Sterne-Sammlung
 
 **Fertig, wenn** Eine Routine mit 4 Karten läuft durch und das Kind bedient sie allein.
 
@@ -34,8 +34,8 @@ Den Inhalt von [`PROMPT.md`](PROMPT.md) in Claude, ChatGPT oder ein anderes Mode
 
 ## Log
 
-- Modell(e):
-- Aktive Prompting-Zeit:
-- Von Hand korrigiert:
-- Bester Prompt:
+- Modell(e): Vibe Code (mistral-large-4-0), umgesetzt auf Basis von PROMPT.md
+- Aktive Prompting-Zeit: 1 Session
+- Von Hand korrigiert: nein
+- Bester Prompt: PROMPT.md unverändert
 - Link: https://24times26.github.io/10-lama-bettzeit/

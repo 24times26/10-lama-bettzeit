@@ -1,24 +1,245 @@
 <!DOCTYPE html>
-<html lang="de">
+<html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lama-Bettzeit · Tür 10</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lama-Bettzeit · Tür 10 · 24times26</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0f172a; color: #e2e8f0;
-         font-family: system-ui, -apple-system, sans-serif; text-align: center; padding: 24px; box-sizing: border-box; }
-  .logo { font-size: 72px; }
-  h1 { margin: 8px 0; }
-  p { max-width: 32rem; line-height: 1.5; color: #94a3b8; }
-  a { color: #fbbf24; }
+  :root { --bg:#1e1b4b; --fg:#e2e8f0; --mut:#a5b4fc; --acc:#fbbf24; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; min-height:100%; background:linear-gradient(180deg,#1e1b4b,#0f172a); color:var(--fg);
+    font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; gap:8px; flex-wrap:wrap; }
+  h1 { font-size:20px; margin:0; }
+  button { font:inherit; font-weight:700; border:0; border-radius:14px; padding:12px 18px; font-size:16px;
+    background:var(--acc); color:#1f2937; cursor:pointer; }
+  button:active { transform:scale(.97); }
+  button.ghost { background:rgba(148,163,184,.18); color:var(--fg); border:1px solid rgba(148,163,184,.4); }
+  #stars { font-size:18px; font-weight:800; color:var(--acc); }
+  .view { padding:0 14px 24px; display:none; }
+  .view.on { display:block; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+  .card { background:rgba(148,163,184,.12); border:1px solid rgba(148,163,184,.3); border-radius:16px; padding:12px; text-align:center; }
+  .card .emo { font-size:40px; }
+  .card .txt { font-weight:700; margin-top:6px; }
+  .card .min { color:var(--mut); font-size:13px; margin-top:2px; }
+  .card .row { display:flex; gap:6px; justify-content:center; margin-top:8px; }
+  .card .row button { padding:6px 10px; font-size:13px; }
+  #bigCard { margin:20px auto; max-width:420px; background:rgba(251,191,36,.12); border:2px solid var(--acc);
+    border-radius:24px; padding:24px; text-align:center; }
+  #bigEmo { font-size:84px; }
+  #bigTxt { font-size:24px; font-weight:800; margin-top:8px; }
+  #ringWrap { position:relative; width:180px; height:180px; margin:18px auto 8px; }
+  #ringWrap svg { transform:rotate(-90deg); }
+  #ringTime { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    font-size:30px; font-weight:800; font-variant-numeric:tabular-nums; }
+  #doneBtn { width:100%; max-width:420px; display:block; margin:14px auto 0; font-size:22px; padding:18px; }
+  .center { text-align:center; }
+  #celebrate { text-align:center; padding:30px 14px; display:none; }
+  #celebrate.on { display:block; }
+  #celebrate .lama { font-size:110px; animation:bounce 1s ease infinite; display:inline-block; }
+  @keyframes bounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-18px)} }
+  #celebrate h2 { font-size:28px; margin:10px 0; }
+  #celebrate .star { font-size:44px; animation:pop .6s ease; display:inline-block; }
+  @keyframes pop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+  #sheet { position:fixed; inset:0; z-index:10; background:rgba(15,23,42,.9); display:none; align-items:flex-end; justify-content:center; }
+  #sheet.open { display:flex; }
+  #sheet .box { background:#1e293b; border-radius:20px 20px 0 0; padding:18px; width:100%; max-width:520px; display:flex; flex-direction:column; gap:12px; }
+  #sheet h2 { margin:0; font-size:19px; }
+  label { font-size:13px; color:#94a3b8; display:flex; flex-direction:column; gap:6px; font-weight:600; }
+  input { font:inherit; font-size:17px; padding:10px 12px; border-radius:10px; border:1px solid rgba(148,163,184,.4); background:#0f172a; color:var(--fg); }
+  .emos { display:flex; gap:8px; flex-wrap:wrap; }
+  .emo { font-size:26px; padding:8px; border-radius:10px; border:2px solid transparent; background:#0f172a; cursor:pointer; }
+  .emo.sel { border-color:var(--acc); }
+  .hint { color:var(--mut); font-size:14px; line-height:1.5; padding:0 14px 10px; }
 </style>
 </head>
 <body>
-<main>
-  <div class="logo">🛏️</div>
-  <h1>Lama-Bettzeit</h1>
-  <p>Bettgeh-Routine mit Bildkarten und Timer; das Lama feiert am Ende.</p>
-  <p>Tür 10 öffnet am 10. Dezember. · <a href="https://github.com/24times26/mng-overview">24times26</a></p>
-</main>
+<header>
+  <h1>🦙 Lama-Bettzeit</h1>
+  <div>
+    <span id="stars">⭐ 0</span>
+    <button id="modeBtn" class="ghost" style="margin-left:8px;">Eltern-Modus</button>
+  </div>
+</header>
+
+<div id="viewParent" class="view on">
+  <p class="hint">Routine-Karten fürs Kind: jedes Bild mit Text und Minuten. Karten können hier bearbeitet werden – alles bleibt lokal auf diesem Gerät.</p>
+  <div class="cards" id="cards"></div>
+  <p class="center" style="margin-top:14px;"><button id="addCardBtn">+ Karte hinzufügen</button></p>
+  <p class="center"><button id="startBtn">▶ Kind-Modus starten</button></p>
+</div>
+
+<div id="viewKid" class="view">
+  <div id="bigCard">
+    <div id="bigEmo">🦙</div>
+    <div id="bigTxt">Bereit?</div>
+    <div id="ringWrap">
+      <svg width="180" height="180">
+        <circle cx="90" cy="90" r="80" fill="none" stroke="rgba(148,163,184,.25)" stroke-width="12"/>
+        <circle id="ring" cx="90" cy="90" r="80" fill="none" stroke="#fbbf24" stroke-width="12"
+          stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="0"/>
+      </svg>
+      <div id="ringTime">–</div>
+    </div>
+  </div>
+  <button id="doneBtn">Fertig! ✅</button>
+</div>
+
+<div id="celebrate">
+  <div class="lama">🦙</div>
+  <h2 id="celTitle">Gut gemacht!</h2>
+  <div><span class="star">⭐</span></div>
+  <p class="hint" id="celText">Das Lama feiert mit dir. Schlaf gut!</p>
+  <p class="center"><button id="againBtn" class="ghost">Zurück zum Anfang</button></p>
+</div>
+
+<div id="sheet">
+  <div class="box">
+    <h2 id="sheetTitle">Neue Karte</h2>
+    <label>Bild</label>
+    <div class="emos" id="emoPick"></div>
+    <label>Text
+      <input id="fTxt" maxlength="30" placeholder="z. B. Zähne putzen">
+    </label>
+    <label>Minuten
+      <input id="fMin" type="number" min="1" max="60" value="3">
+    </label>
+    <div style="display:flex;gap:10px;">
+      <button id="saveCard" style="flex:1;">Speichern</button>
+      <button id="cancelCard" class="ghost">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const KEY = 'lamaBettzeitCards', STAR_KEY = 'lamaBettzeitStars';
+  const DEFAULTS = [
+    { emo: '🪥', txt: 'Zähne putzen', min: 3 },
+    { emo: '🧸', txt: 'Kuscheltier holen', min: 2 },
+    { emo: '📖', txt: 'Geschichte vorlesen', min: 5 },
+    { emo: '🛏️', txt: 'Ins Bett kuscheln', min: 5 },
+  ];
+  const EMOS = ['🪥', '🧸', '📖', '🛏️', '🚽', '🍽️', '👕', '🧦', '🐻', '🎵', '🪮', '💤'];
+  let cards = load(), stars = +(localStorage.getItem(STAR_KEY) || 0);
+  let kidMode = false, idx = 0, remaining = 0, total = 0, tickId = 0, selEmo = 0, editing = -1;
+  const RING = 502.65;
+
+  function load() {
+    try {
+      const c = JSON.parse(localStorage.getItem(KEY));
+      return Array.isArray(c) && c.length ? c : DEFAULTS.slice();
+    } catch (e) { return DEFAULTS.slice(); }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(cards)); }
+  function renderStars() { $('#stars').textContent = '⭐ ' + stars; }
+  renderStars();
+
+  function renderParent() {
+    const box = $('#cards'); box.innerHTML = '';
+    cards.forEach((c, i) => {
+      const d = document.createElement('div');
+      d.className = 'card';
+      d.innerHTML = '<div class="emo">' + c.emo + '</div><div class="txt">' + esc(c.txt) + '</div><div class="min">' + c.min + ' Min</div>' +
+        '<div class="row"><button class="ghost" data-a="edit">✏️</button><button class="ghost" data-a="del">🗑</button></div>';
+      d.querySelector('[data-a=edit]').onclick = () => openSheet(i);
+      d.querySelector('[data-a=del]').onclick = () => { cards.splice(i, 1); save(); renderParent(); };
+      box.appendChild(d);
+    });
+    if (!cards.length) box.innerHTML = '<p class="hint">Keine Karten. Füge eine hinzu.</p>';
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  // Editor
+  const emoPick = $('#emoPick');
+  EMOS.forEach((e, i) => {
+    const b = document.createElement('button');
+    b.className = 'emo' + (i === 0 ? ' sel' : ''); b.textContent = e;
+    b.onclick = () => { selEmo = i; emoPick.querySelectorAll('.emo').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
+    emoPick.appendChild(b);
+  });
+  function openSheet(i) {
+    editing = i;
+    if (i >= 0) {
+      $('#sheetTitle').textContent = 'Karte bearbeiten';
+      $('#fTxt').value = cards[i].txt; $('#fMin').value = cards[i].min;
+      selEmo = Math.max(0, EMOS.indexOf(cards[i].emo));
+    } else {
+      $('#sheetTitle').textContent = 'Neue Karte';
+      $('#fTxt').value = ''; $('#fMin').value = 3; selEmo = 0;
+    }
+    emoPick.querySelectorAll('.emo').forEach((x, j) => x.classList.toggle('sel', j === selEmo));
+    $('#sheet').classList.add('open');
+  }
+  $('#addCardBtn').onclick = () => openSheet(-1);
+  $('#cancelCard').onclick = () => $('#sheet').classList.remove('open');
+  $('#saveCard').onclick = () => {
+    const c = { emo: EMOS[selEmo], txt: $('#fTxt').value.trim() || 'Aufgabe', min: Math.max(1, Math.min(60, parseInt($('#fMin').value, 10) || 1)) };
+    if (editing >= 0) cards[editing] = c; else cards.push(c);
+    save(); renderParent(); $('#sheet').classList.remove('open');
+  };
+
+  // Modi
+  $('#modeBtn').onclick = () => {
+    kidMode = !kidMode;
+    $('#modeBtn').textContent = kidMode ? 'Eltern-Modus' : 'Kind-Modus';
+    if (kidMode) startKid(); else stopKid();
+  };
+  $('#startBtn').onclick = () => { kidMode = true; $('#modeBtn').textContent = 'Eltern-Modus'; startKid(); };
+
+  function show(id) {
+    ['#viewParent', '#viewKid', '#celebrate'].forEach(s => $(s).classList.remove('on'));
+    $(id).classList.add('on');
+  }
+  function startKid() {
+    show('#viewKid'); idx = 0; nextCard();
+  }
+  function stopKid() {
+    clearInterval(tickId); show('#viewParent'); renderParent();
+  }
+  function nextCard() {
+    if (idx >= cards.length) { celebrate(); return; }
+    const c = cards[idx];
+    $('#bigEmo').textContent = c.emo;
+    $('#bigTxt').textContent = c.txt;
+    total = c.min * 60; remaining = total;
+    updateRing(); tickId = setInterval(() => {
+      remaining -= 1;
+      if (remaining <= 0) { clearInterval(tickId); $('#ringTime').textContent = '0:00'; return; }
+      updateRing();
+    }, 1000);
+  }
+  function updateRing() {
+    const m = Math.floor(remaining / 60), s = remaining % 60;
+    $('#ringTime').textContent = m + ':' + String(s).padStart(2, '0');
+    $('#ring').style.strokeDashoffset = String(RING * (1 - remaining / Math.max(1, total)));
+  }
+  $('#doneBtn').onclick = () => {
+    clearInterval(tickId); idx++; nextCard();
+  };
+  function celebrate() {
+    clearInterval(tickId);
+    stars++; localStorage.setItem(STAR_KEY, String(stars)); renderStars();
+    $('#celTitle').textContent = cards.length + ' Karten geschafft!';
+    $('#celText').textContent = 'Das Lama feiert mit dir. Stern verdient! ⭐ (insgesamt ' + stars + ') Schlaf gut!';
+    show('#celebrate');
+    try {
+      const ac = new (window.AudioContext || window.webkitAudioContext)();
+      [523, 659, 784, 1046].forEach((f, i) => {
+        const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.15;
+        o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.45);
+      });
+    } catch (e) {}
+  }
+  $('#againBtn').onclick = () => { kidMode = false; $('#modeBtn').textContent = 'Kind-Modus'; stopKid(); };
+
+  renderParent();
+})();
+</script>
 </body>
 </html>

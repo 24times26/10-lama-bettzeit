@@ -2,7 +2,7 @@
 <html lang="de-CH">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lama-Bettzeit · Tür 10 · 24times26</title>
 <style>
   :root { --bg:#1e1b4b; --fg:#e2e8f0; --mut:#a5b4fc; --acc:#fbbf24; }
@@ -53,25 +53,47 @@
   .emo.sel { border-color:var(--acc); }
   .hint { color:var(--mut); font-size:14px; line-height:1.5; padding:0 14px 10px; }
 </style>
+<style>
+:root { --fg:#fbf6f9; --mut:#d7cce7; --acc:#f1d891; }
+html { background:#151625; }
+body { max-width:52rem; margin:auto; min-height:100dvh; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background:linear-gradient(#282343,#151625); }
+h1 { font-size:clamp(1.25rem,5vw,2rem); }
+#bigCard { border-color:#756692; background:#302849; padding:clamp(10px,3vh,22px); }
+#step { margin:0; color:var(--mut); font-size:.85rem; }
+#bigEmo { font-size:clamp(3.25rem,14vw,5rem); }
+#ringWrap { margin:12px auto 0; }
+#addCardBtn { background:#38304c; color:var(--fg); }
+button:disabled { opacity:.55; }
+#sheet .box { max-height:94dvh; overflow:auto; padding-bottom:max(18px,env(safe-area-inset-bottom)); }
+#celebrate .lama { animation-iteration-count:2; }
+@media(prefers-reduced-motion:reduce) { #celebrate .lama,#celebrate .star { animation:none; } }
+</style>
+<style>
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+button:where(:not([disabled])) { min-height: 44px; min-width: 44px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+</style>
 </head>
 <body>
 <header>
   <h1>🦙 Lama-Bettzeit</h1>
   <div>
     <span id="stars">⭐ 0</span>
-    <button id="modeBtn" class="ghost" style="margin-left:8px;">Eltern-Modus</button>
+    <button id="modeBtn" class="ghost" style="margin-left:8px;" hidden>Eltern-Modus</button>
   </div>
 </header>
 
 <div id="viewParent" class="view on">
   <p class="hint">Routine-Karten fürs Kind: jedes Bild mit Text und Minuten. Karten können hier bearbeitet werden – alles bleibt lokal auf diesem Gerät.</p>
   <div class="cards" id="cards"></div>
+  <p id="notice" class="hint" role="status" hidden></p>
   <p class="center" style="margin-top:14px;"><button id="addCardBtn">+ Karte hinzufügen</button></p>
   <p class="center"><button id="startBtn">▶ Kind-Modus starten</button></p>
 </div>
 
 <div id="viewKid" class="view">
   <div id="bigCard">
+    <p id="step" role="status"></p>
     <div id="bigEmo">🦙</div>
     <div id="bigTxt">Bereit?</div>
     <div id="ringWrap">
@@ -123,17 +145,31 @@
     { emo: '🛏️', txt: 'Ins Bett kuscheln', min: 5 },
   ];
   const EMOS = ['🪥', '🧸', '📖', '🛏️', '🚽', '🍽️', '👕', '🧦', '🐻', '🎵', '🪮', '💤'];
-  let cards = load(), stars = +(localStorage.getItem(STAR_KEY) || 0);
+  let cards = load(), stars = 0;
+  try {
+    const saved = Number(localStorage.getItem(STAR_KEY));
+    if (Number.isSafeInteger(saved) && saved >= 0 && saved < Number.MAX_SAFE_INTEGER) stars = saved;
+  } catch {}
   let kidMode = false, idx = 0, remaining = 0, total = 0, tickId = 0, selEmo = 0, editing = -1;
   const RING = 502.65;
 
   function load() {
     try {
       const c = JSON.parse(localStorage.getItem(KEY));
-      return Array.isArray(c) && c.length ? c : DEFAULTS.slice();
+      if (!Array.isArray(c)) return DEFAULTS.slice();
+      const valid = c.filter(card => card && typeof card.emo === 'string' && typeof card.txt === 'string'
+        && Number.isInteger(card.min) && card.min >= 1 && card.min <= 60);
+      return valid.length || !c.length ? valid : DEFAULTS.slice();
     } catch (e) { return DEFAULTS.slice(); }
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(cards)); }
+  function store(key, value) {
+    try { localStorage.setItem(key, value); }
+    catch {
+      $('#notice').hidden = false;
+      $('#notice').textContent = 'Änderungen können in diesem Browser nur bis zum Schliessen der Seite behalten werden.';
+    }
+  }
+  function save() { store(KEY, JSON.stringify(cards)); }
   function renderStars() { $('#stars').textContent = '⭐ ' + stars; }
   renderStars();
 
@@ -142,12 +178,13 @@
     cards.forEach((c, i) => {
       const d = document.createElement('div');
       d.className = 'card';
-      d.innerHTML = '<div class="emo">' + c.emo + '</div><div class="txt">' + esc(c.txt) + '</div><div class="min">' + c.min + ' Min</div>' +
-        '<div class="row"><button class="ghost" data-a="edit">✏️</button><button class="ghost" data-a="del">🗑</button></div>';
+      d.innerHTML = '<div class="emo">' + esc(c.emo) + '</div><div class="txt">' + esc(c.txt) + '</div><div class="min">' + c.min + ' Min</div>' +
+        '<div class="row"><button class="ghost" data-a="edit" aria-label="Karte bearbeiten">✏️</button><button class="ghost" data-a="del" aria-label="Karte löschen">🗑</button></div>';
       d.querySelector('[data-a=edit]').onclick = () => openSheet(i);
       d.querySelector('[data-a=del]').onclick = () => { cards.splice(i, 1); save(); renderParent(); };
       box.appendChild(d);
     });
+    $('#startBtn').disabled = !cards.length;
     if (!cards.length) box.innerHTML = '<p class="hint">Keine Karten. Füge eine hinzu.</p>';
   }
   function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
@@ -182,34 +219,44 @@
   };
 
   // Modi
-  $('#modeBtn').onclick = () => {
-    kidMode = !kidMode;
-    $('#modeBtn').textContent = kidMode ? 'Eltern-Modus' : 'Kind-Modus';
-    if (kidMode) startKid(); else stopKid();
-  };
-  $('#startBtn').onclick = () => { kidMode = true; $('#modeBtn').textContent = 'Eltern-Modus'; startKid(); };
-
+  $('#modeBtn').onclick = stopKid;
+  $('#startBtn').onclick = startKid;
   function show(id) {
     ['#viewParent', '#viewKid', '#celebrate'].forEach(s => $(s).classList.remove('on'));
     $(id).classList.add('on');
   }
   function startKid() {
-    show('#viewKid'); idx = 0; nextCard();
+    if (!cards.length || kidMode) return;
+    kidMode = true;
+    $('#modeBtn').hidden = false;
+    show('#viewKid');
+    idx = 0;
+    nextCard();
+    $('#doneBtn').focus();
   }
   function stopKid() {
-    clearInterval(tickId); show('#viewParent'); renderParent();
+    clearInterval(tickId);
+    kidMode = false;
+    $('#modeBtn').hidden = true;
+    show('#viewParent');
+    renderParent();
+    if (cards.length) $('#startBtn').focus();
   }
   function nextCard() {
     if (idx >= cards.length) { celebrate(); return; }
     const c = cards[idx];
+    $('#step').textContent = 'Karte ' + (idx + 1) + ' von ' + cards.length;
     $('#bigEmo').textContent = c.emo;
     $('#bigTxt').textContent = c.txt;
-    total = c.min * 60; remaining = total;
-    updateRing(); tickId = setInterval(() => {
-      remaining -= 1;
-      if (remaining <= 0) { clearInterval(tickId); $('#ringTime').textContent = '0:00'; return; }
+    total = c.min * 60;
+    const endsAt = Date.now() + total * 1000;
+    function tick() {
+      remaining = Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
       updateRing();
-    }, 1000);
+      if (!remaining) clearInterval(tickId);
+    }
+    tickId = setInterval(tick, 250);
+    tick();
   }
   function updateRing() {
     const m = Math.floor(remaining / 60), s = remaining % 60;
@@ -217,27 +264,38 @@
     $('#ring').style.strokeDashoffset = String(RING * (1 - remaining / Math.max(1, total)));
   }
   $('#doneBtn').onclick = () => {
+    if (!kidMode || idx >= cards.length) return;
     clearInterval(tickId); idx++; nextCard();
   };
   function celebrate() {
     clearInterval(tickId);
-    stars++; localStorage.setItem(STAR_KEY, String(stars)); renderStars();
+    stars++; store(STAR_KEY, String(stars)); renderStars();
     $('#celTitle').textContent = cards.length + ' Karten geschafft!';
     $('#celText').textContent = 'Das Lama feiert mit dir. Stern verdient! ⭐ (insgesamt ' + stars + ') Schlaf gut!';
     show('#celebrate');
+    $('#againBtn').focus();
     try {
-      const ac = new (window.AudioContext || window.webkitAudioContext)();
-      [523, 659, 784, 1046].forEach((f, i) => {
-        const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + i * 0.15;
-        o.frequency.value = f; g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.2, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
-        o.connect(g).connect(ac.destination); o.start(t); o.stop(t + 0.45);
-      });
-    } catch (e) {}
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return;
+      const audio = new Audio();
+      audio.resume().then(() => {
+        if (audio.state !== 'running') return;
+        const notes = [523,659,784,1046];
+        notes.forEach((frequency,index) => {
+          const note = audio.createOscillator(), volume = audio.createGain();
+          const time = audio.currentTime + index * .13;
+          note.frequency.value = frequency;
+          volume.gain.setValueAtTime(.0001,time);
+          volume.gain.exponentialRampToValueAtTime(.065,time + .03);
+          volume.gain.exponentialRampToValueAtTime(.0001,time + .3);
+          note.connect(volume).connect(audio.destination);
+          note.start(time); note.stop(time + .31);
+          if (index === notes.length - 1) note.onended = () => audio.close().catch(() => {});
+        });
+      }).catch(() => audio.close().catch(() => {}));
+    } catch {}
   }
-  $('#againBtn').onclick = () => { kidMode = false; $('#modeBtn').textContent = 'Kind-Modus'; stopKid(); };
-
+  $('#againBtn').onclick = stopKid;
   renderParent();
 })();
 </script>
